@@ -1,0 +1,21 @@
+# 自分で決めたアイテム(エンチャント付きツールなど)を売り物に追加するファイル。
+# 価格は「そのまま販売価格」(倍率はかからない)。
+# genre には prices.yml のジャンル名(farming, mining, tools_armor, enchanting ...)を書く。
+# material はアイテム名(英語)、enchantments は エンチャント名: レベル
+items:
+  - genre: tools_armor
+    material: DIAMOND_PICKAXE
+    price: 6000
+    name: "効率V ダイヤのピッケル"
+    enchantments:
+      efficiency: 5
+      unbreaking: 3
+      mending: 1
+  - genre: tools_armor
+    material: DIAMOND_SWORD
+    price: 6000
+    name: "鋭さV ダイヤの剣"
+    enchantments:
+      sharpness: 5
+      unbreaking: 3
+      mending: 1

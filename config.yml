@@ -1,0 +1,114 @@
+# 買える(ショップが売る)アイテムの最小スタック数。
+# 2 = 「2個以上まとめて持てる(スタックできる)」アイテムだけ買える。
+# 1 にすると、ツール・防具・ボートなどスタック不可のアイテムも買える。
+min-stack-size: 2
+
+# スタックできなくても、必ず売るアイテム(*は前方/後方一致)。シュルカーボックス全色が入っている。
+always-include:
+  - "*shulker_box"
+
+# 販売価格 = prices.yml の値 × この倍率
+# (prices.yml は買取価格のつもりの値なので、3倍にして販売価格にしている)
+buy-multiplier: 3.0
+
+# 中身違いのアイテム(自動で全種類を並べる)。価格はここで決める。
+variants:
+  enchanted-books:
+    enabled: true
+    genre: enchanting
+    base-price: 300          # レベル1の価格
+    level-multiplier: 2.0    # レベルが1上がるごとに何倍か
+    treasure-multiplier: 3.0 # 修繕などの宝物エンチャントの倍率
+    include-curses: false    # 呪いの本も売るか
+  potions:
+    enabled: true
+    genre: brewing
+    potion-price: 60
+    splash-price: 90
+    lingering-price: 120
+    arrow-price: 30
+    long-multiplier: 1.5     # 「延長」の倍率
+    strong-multiplier: 2.0   # 「強化」の倍率
+    basic-multiplier: 0.3    # 水の瓶・ありふれた/濃厚/奇妙なポーションの倍率
+
+# 購入時の効果音
+sound: true
+
+# prices.yml に載っていても売らない(買えなくする)アイテム(例: [DIAMOND, NETHERITE_INGOT])
+excluded-materials: []
+
+# ジャンル表示(prices.yml のジャンル名 → 表示名とアイコン)
+genres:
+  farming:
+    name: "農業・食べ物"
+    icon: WHEAT
+  mining:
+    name: "鉱石・採掘"
+    icon: DIAMOND_PICKAXE
+  mob_drops:
+    name: "モブドロップ"
+    icon: BONE
+  nature:
+    name: "自然"
+    icon: OAK_SAPLING
+  tools_armor:
+    name: "ツール・防具"
+    icon: IRON_SWORD
+  fishing:
+    name: "釣り・海"
+    icon: FISHING_ROD
+  enchanting:
+    name: "エンチャント"
+    icon: ENCHANTING_TABLE
+  brewing:
+    name: "醸造"
+    icon: BREWING_STAND
+  building:
+    name: "建築・装飾"
+    icon: BRICKS
+  redstone:
+    name: "レッドストーン"
+    icon: REDSTONE
+
+# アイテムを別のジャンルに移す設定。ジャンル名: [アイテム名...]
+# *_button は「_button で終わる全部」、piston* は「piston で始まる全部」。
+# 新しいジャンル名を書けば、そのジャンルが増える(表示名は genres: に書く)。
+genre-overrides:
+  redstone:
+    - redstone
+    - redstone_block
+    - redstone_torch
+    - redstone_lamp
+    - repeater
+    - comparator
+    - observer
+    - piston
+    - sticky_piston
+    - slime_block
+    - honey_block
+    - hopper
+    - dropper
+    - dispenser
+    - lever
+    - tripwire_hook
+    - string
+    - target
+    - daylight_detector
+    - note_block
+    - jukebox
+    - tnt
+    - rail
+    - powered_rail
+    - detector_rail
+    - activator_rail
+    - lectern
+    - sculk_sensor
+    - calibrated_sculk_sensor
+    - lightning_rod
+    - crafter
+    - trapped_chest
+    - iron_door
+    - iron_trapdoor
+    - "*_button"
+    - "*_pressure_plate"
+    - "*copper_bulb"
