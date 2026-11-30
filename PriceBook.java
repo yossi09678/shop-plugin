@@ -4,6 +4,9 @@ import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Color;
+import org.bukkit.DyeColor;
+import org.bukkit.FireworkEffect;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
@@ -12,6 +15,8 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
+import org.bukkit.inventory.meta.FireworkEffectMeta;
+import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionType;
@@ -81,6 +86,7 @@ public final class PriceBook {
         loadPlainItems(work);
         addEnchantedBooks(work);
         addPotions(work);
+        addFireworks(work);
         addCustomItems(work);
 
         int total = 0;
@@ -115,6 +121,9 @@ public final class PriceBook {
         for (String s : plugin.getConfig().getStringList("always-include")) always.add(s.toLowerCase(Locale.ROOT));
         if (always.isEmpty()) always.add("*shulker_box");
 
+        Set<String> skipPlain = section("variants.fireworks").getBoolean("enabled", true)
+                ? Set.of("firework_rocket", "firework_star") : Set.of();
+
         Map<String, List<String>> overrides = genreOverrides();
         Map<String, List<Entry>> moved = new LinkedHashMap<>();
 
@@ -132,6 +141,7 @@ public final class PriceBook {
                 if (!seen.add(m)) continue; // 重複は最初のジャンルを優先
                 String target = genre;
                 String lower = m.name().toLowerCase(Locale.ROOT);
+                if (skipPlain.contains(lower)) continue;
                 for (Map.Entry<String, List<String>> o : overrides.entrySet()) {
                     for (String pattern : o.getValue()) {
                         if (matches(pattern, lower)) { target = o.getKey(); break; }
@@ -186,8 +196,8 @@ public final class PriceBook {
     // ---------- 2) エンチャント本 ----------
 
     private void addEnchantedBooks(Map<String, List<Entry>> work) {
-        ConfigurationSection c = plugin.getConfig().getConfigurationSection("variants.enchanted-books");
-        if (c == null || !c.getBoolean("enabled", true)) return;
+        ConfigurationSection c = section("variants.enchanted-books");
+        if (!c.getBoolean("enabled", true)) return;
 
         String genre = c.getString("genre", "enchanting");
         double base = c.getDouble("base-price", 300);
@@ -225,8 +235,8 @@ public final class PriceBook {
     // ---------- 2) ポーション・矢 ----------
 
     private void addPotions(Map<String, List<Entry>> work) {
-        ConfigurationSection c = plugin.getConfig().getConfigurationSection("variants.potions");
-        if (c == null || !c.getBoolean("enabled", true)) return;
+        ConfigurationSection c = section("variants.potions");
+        if (!c.getBoolean("enabled", true)) return;
 
         String genre = c.getString("genre", "brewing");
         double longMult = c.getDouble("long-multiplier", 1.5);
@@ -261,6 +271,66 @@ public final class PriceBook {
                 add(work, genre, item, round2(price), name);
             }
         }
+    }
+
+    // ---------- 2) 花火(ロケット・星) ----------
+
+    private void addFireworks(Map<String, List<Entry>> work) {
+        ConfigurationSection c = section("variants.fireworks");
+        if (!c.getBoolean("enabled", true)) return;
+
+        String genre = c.getString("genre", "firework");
+        double rocketPrice = c.getDouble("rocket-price", 15);
+        double powerMult = c.getDouble("power-multiplier", 1.5);
+        double starPrice = c.getDouble("star-price", 20);
+
+        FireworkEffect.Type[] shapes = {
+                FireworkEffect.Type.BALL, FireworkEffect.Type.BALL_LARGE, FireworkEffect.Type.STAR,
+                FireworkEffect.Type.BURST, FireworkEffect.Type.CREEPER};
+        double[] shapeMult = {1.0, 1.5, 1.5, 2.0, 3.0};
+
+        // 1) 効果なしのロケット(飛ぶだけ)
+        for (int power = 1; power <= 3; power++) {
+            ItemStack rocket = new ItemStack(Material.FIREWORK_ROCKET);
+            if (!(rocket.getItemMeta() instanceof FireworkMeta fm)) continue;
+            fm.setPower(power);
+            rocket.setItemMeta(fm);
+            add(work, genre, rocket, round2(rocketPrice * Math.pow(powerMult, power - 1)), "power " + power);
+        }
+
+        // 2) 色×形の星
+        for (int s = 0; s < shapes.length; s++) {
+            for (DyeColor dye : DyeColor.values()) {
+                FireworkEffect effect = FireworkEffect.builder()
+                        .with(shapes[s]).withColor(dye.getFireworkColor()).build();
+                ItemStack star = new ItemStack(Material.FIREWORK_STAR);
+                if (!(star.getItemMeta() instanceof FireworkEffectMeta em)) continue;
+                em.setEffect(effect);
+                star.setItemMeta(em);
+                add(work, genre, star, round2(starPrice * shapeMult[s]),
+                        dye.name() + " " + shapes[s].name());
+            }
+        }
+
+        // 3) 色つきの打ち上げ花火(大玉・飛行時間1〜3)
+        for (int power = 1; power <= 3; power++) {
+            for (DyeColor dye : DyeColor.values()) {
+                FireworkEffect effect = FireworkEffect.builder()
+                        .with(FireworkEffect.Type.BALL_LARGE).withColor(dye.getFireworkColor()).build();
+                ItemStack rocket = new ItemStack(Material.FIREWORK_ROCKET);
+                if (!(rocket.getItemMeta() instanceof FireworkMeta fm)) continue;
+                fm.setPower(power);
+                fm.addEffect(effect);
+                rocket.setItemMeta(fm);
+                double price = rocketPrice * Math.pow(powerMult, power - 1) + starPrice * shapeMult[1];
+                add(work, genre, rocket, round2(price), dye.name() + " ball large power " + power);
+            }
+        }
+    }
+
+    private ConfigurationSection section(String path) {
+        ConfigurationSection s = plugin.getConfig().getConfigurationSection(path);
+        return s != null ? s : new YamlConfiguration();
     }
 
     // ---------- 3) custom-items.yml ----------

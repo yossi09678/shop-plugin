@@ -31,6 +31,13 @@ variants:
     strong-multiplier: 2.0   # 「強化」の倍率
     basic-multiplier: 0.3    # 水の瓶・ありふれた/濃厚/奇妙なポーションの倍率
 
+  fireworks:
+    enabled: true
+    genre: firework
+    rocket-price: 15         # 飛行時間1のロケット
+    power-multiplier: 1.5    # 飛行時間が1上がるごとの倍率
+    star-price: 20           # 花火の星(丸い形)。形で倍率がかかる(大玉1.5・星1.5・バースト2・クリーパー3)
+
 # 購入時の効果音
 sound: true
 
@@ -69,6 +76,9 @@ genres:
   redstone:
     name: "レッドストーン"
     icon: REDSTONE
+  firework:
+    name: "花火"
+    icon: FIREWORK_ROCKET
 
 # アイテムを別のジャンルに移す設定。ジャンル名: [アイテム名...]
 # *_button は「_button で終わる全部」、piston* は「piston で始まる全部」。

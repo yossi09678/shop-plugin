@@ -74,11 +74,20 @@ public final class GenreShop extends JavaPlugin {
     }
 
     public String genreName(String key) {
-        return getConfig().getString("genres." + key + ".name", key.equals("redstone") ? "レッドストーン" : key);
+        String fallback = switch (key) {
+            case "redstone" -> "レッドストーン";
+            case "firework" -> "花火";
+            default -> key;
+        };
+        return getConfig().getString("genres." + key + ".name", fallback);
     }
 
     public Material genreIcon(String key) {
-        Material m = Material.matchMaterial(getConfig().getString("genres." + key + ".icon", key.equals("redstone") ? "REDSTONE" : "PAPER"));
+        Material m = Material.matchMaterial(getConfig().getString("genres." + key + ".icon", switch (key) {
+            case "redstone" -> "REDSTONE";
+            case "firework" -> "FIREWORK_ROCKET";
+            default -> "PAPER";
+        }));
         return m == null ? Material.PAPER : m;
     }
 
