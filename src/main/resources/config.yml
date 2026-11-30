@@ -1,0 +1,40 @@
+# 売れるアイテムの最小スタック数。
+# 2 = 「2個以上まとめて持てる(スタックできる)」アイテムだけ売れる。
+# 1 にすると、ツール・防具・ボートなどスタック不可のアイテムも売れる。
+min-stack-size: 2
+
+# 売却時の効果音
+sound: true
+
+# prices.yml に載っていても売らせたくないアイテム(例: [DIAMOND, NETHERITE_INGOT])
+excluded-materials: []
+
+# ジャンル表示(prices.yml のジャンル名 → 表示名とアイコン)
+genres:
+  farming:
+    name: "農業・食べ物"
+    icon: WHEAT
+  mining:
+    name: "鉱石・採掘"
+    icon: DIAMOND_PICKAXE
+  mob_drops:
+    name: "モブドロップ"
+    icon: BONE
+  nature:
+    name: "自然"
+    icon: OAK_SAPLING
+  tools_armor:
+    name: "ツール・防具"
+    icon: IRON_SWORD
+  fishing:
+    name: "釣り・海"
+    icon: FISHING_ROD
+  enchanting:
+    name: "エンチャント"
+    icon: ENCHANTING_TABLE
+  brewing:
+    name: "醸造"
+    icon: BREWING_STAND
+  building:
+    name: "建築・装飾"
+    icon: BRICKS

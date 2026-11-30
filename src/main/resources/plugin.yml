@@ -1,0 +1,18 @@
+name: GenreShop
+version: 1.0.0
+main: com.example.genreshop.GenreShop
+api-version: '26.2'
+description: ジャンル別にアイテムを売れる /shop プラグイン
+depend: [Vault]
+commands:
+  shop:
+    description: ジャンル別の売却ショップを開く
+    usage: /shop [ジャンル|reload]
+    aliases: [gshop]
+permissions:
+  genreshop.use:
+    description: /shop を使う
+    default: true
+  genreshop.admin:
+    description: /shop reload を使う
+    default: op
