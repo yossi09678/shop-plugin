@@ -2,11 +2,11 @@ name: GenreShop
 version: 1.0.0
 main: com.example.genreshop.GenreShop
 api-version: '26.2'
-description: ジャンル別にアイテムを売れる /shop プラグイン
+description: ジャンル別にアイテムを買える /shop プラグイン
 depend: [Vault]
 commands:
   shop:
-    description: ジャンル別の売却ショップを開く
+    description: ジャンル別のショップを開く
     usage: /shop [ジャンル|reload]
     aliases: [gshop]
 permissions:

@@ -25,7 +25,7 @@ public final class ShopGui implements Listener {
     private static final int SLOT_PREV = 45;
     private static final int SLOT_INFO = 46;
     private static final int SLOT_BACK = 48;
-    private static final int SLOT_SELL_ALL = 49;
+    private static final int SLOT_BALANCE = 49;
     private static final int SLOT_NEXT = 53;
 
     abstract static class ShopHolder implements InventoryHolder {
@@ -78,12 +78,12 @@ public final class ShopGui implements Listener {
     public void openMenu(Player p) {
         List<String> keys = new ArrayList<>(plugin.priceBook().genreKeys());
         if (keys.isEmpty()) {
-            p.sendMessage(text("売れるアイテムが設定されていません。", NamedTextColor.RED));
+            p.sendMessage(text("売っているアイテムが設定されていません。", NamedTextColor.RED));
             return;
         }
         int rows = Math.min(6, Math.max(3, (keys.size() + 8) / 9 + 2));
         MenuHolder holder = new MenuHolder();
-        Inventory inv = Bukkit.createInventory(holder, rows * 9, Component.text("売却ショップ", NamedTextColor.DARK_GREEN));
+        Inventory inv = Bukkit.createInventory(holder, rows * 9, Component.text("ショップ", NamedTextColor.DARK_GREEN));
         holder.bind(inv);
 
         for (int i = 0; i < keys.size() && 9 + i < rows * 9 - 9; i++) {
@@ -126,14 +126,12 @@ public final class ShopGui implements Listener {
             ItemStack it = new ItemStack(e.material());
             ItemMeta meta = it.getItemMeta();
             if (meta != null) {
-                int owned = plugin.seller().countOwned(p, e.material());
                 meta.lore(List.of(
-                        text("売値: " + plugin.money(e.price()) + " / 個", NamedTextColor.GOLD),
-                        text("所持数: " + owned, NamedTextColor.GRAY),
+                        text("価格: " + plugin.money(e.price()) + " / 個", NamedTextColor.GOLD),
                         Component.empty(),
-                        text("左クリック: 1個売る", NamedTextColor.YELLOW),
-                        text("Shift+左クリック: 64個売る", NamedTextColor.YELLOW),
-                        text("右クリック: 持っている分をすべて売る", NamedTextColor.YELLOW)));
+                        text("左クリック: 1個買う", NamedTextColor.YELLOW),
+                        text("右クリック: 16個買う", NamedTextColor.YELLOW),
+                        text("Shift+左クリック: 64個買う", NamedTextColor.YELLOW)));
                 it.setItemMeta(meta);
             }
             inv.setItem(i, it);
@@ -149,11 +147,9 @@ public final class ShopGui implements Listener {
         inv.setItem(SLOT_INFO, button(Material.PAPER, "ページ " + (holder.page + 1) + " / " + pages, NamedTextColor.GRAY));
         inv.setItem(SLOT_BACK, button(Material.OAK_DOOR, "ジャンル一覧へ戻る", NamedTextColor.WHITE));
 
-        Seller.Plan est = plugin.seller().estimate(p, plugin.priceBook().priceMap(holder.genre));
-        inv.setItem(SLOT_SELL_ALL, button(Material.HOPPER, "このジャンルを全部売る", NamedTextColor.GREEN,
-                text("売れる所持品: " + est.total() + "個", NamedTextColor.GRAY),
-                text("合計: " + plugin.money(est.money()), NamedTextColor.GOLD),
-                text("クリックで売却", NamedTextColor.YELLOW)));
+        String bal = plugin.economy() == null ? "不明" : plugin.money(plugin.seller().balance(p));
+        inv.setItem(SLOT_BALANCE, button(Material.GOLD_INGOT, "所持金", NamedTextColor.GOLD,
+                text(bal, NamedTextColor.YELLOW)));
     }
 
     // ---------- クリック処理 ----------
@@ -193,39 +189,38 @@ public final class ShopGui implements Listener {
             openMenu(p);
             return;
         }
-        if (slot == SLOT_SELL_ALL) {
-            Seller.SellResult r = plugin.seller().sell(p, plugin.priceBook().priceMap(gh.genre), Integer.MAX_VALUE);
-            report(p, r);
-            render(p, gh);
-            return;
-        }
 
         PriceBook.Entry entry = gh.items.get(slot);
         if (entry == null) return;
 
-        int limit;
+        int amount;
         switch (click) {
-            case LEFT -> limit = 1;
-            case SHIFT_LEFT -> limit = 64;
-            case RIGHT, SHIFT_RIGHT -> limit = Integer.MAX_VALUE;
+            case LEFT -> amount = 1;
+            case RIGHT, SHIFT_RIGHT -> amount = 16;
+            case SHIFT_LEFT -> amount = 64;
             default -> { return; }
         }
-        Seller.SellResult r = plugin.seller().sell(p, Map.of(entry.material(), entry.price()), limit);
+        Seller.BuyResult r = plugin.seller().buy(p, entry.material(), entry.price(), amount);
         report(p, r);
         render(p, gh);
     }
 
-    private void report(Player p, Seller.SellResult r) {
+    private void report(Player p, Seller.BuyResult r) {
         switch (r.status()) {
             case OK -> {
-                p.sendMessage(text(r.amount() + "個を売って " + plugin.money(r.money()) + " 受け取りました。", NamedTextColor.GREEN));
+                String msg = r.amount() + "個買って " + plugin.money(r.cost()) + " 支払いました。";
+                if (r.amount() < r.requested()) {
+                    msg += "(お金かインベントリの空きが足りず、" + r.amount() + "個だけ買いました)";
+                }
+                p.sendMessage(text(msg, NamedTextColor.GREEN));
                 if (plugin.getConfig().getBoolean("sound", true)) {
                     p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.3f);
                 }
             }
-            case NOTHING -> p.sendMessage(text("売れるアイテムを持っていません。(名前変更・エンチャント・耐久減少のあるものは売れません)", NamedTextColor.RED));
+            case FULL -> p.sendMessage(text("インベントリがいっぱいです。", NamedTextColor.RED));
+            case NO_MONEY -> p.sendMessage(text("お金が足りません。", NamedTextColor.RED));
             case NO_ECONOMY -> p.sendMessage(text("経済プラグインが見つかりません。管理者に連絡してください。", NamedTextColor.RED));
-            case FAILED -> p.sendMessage(text("売却に失敗しました。", NamedTextColor.RED));
+            case FAILED -> p.sendMessage(text("購入に失敗しました。", NamedTextColor.RED));
         }
     }
 

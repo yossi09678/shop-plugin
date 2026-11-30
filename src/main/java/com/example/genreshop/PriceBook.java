@@ -7,7 +7,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import java.io.File;
 import java.util.*;
 
-/** prices.yml を読み込み、「サバイバルで入手可能 かつ スタック数が基準以上」のものだけを保持する。 */
+/** prices.yml(基準価格)を読み込み、「サバイバルで入手可能 かつ スタック数が基準以上」のものだけを保持する。 */
 public final class PriceBook {
 
     public record Entry(Material material, double price) {}
@@ -44,6 +44,7 @@ public final class PriceBook {
         }
 
         int minStack = Math.max(1, plugin.getConfig().getInt("min-stack-size", 2));
+        double multiplier = Math.max(0.01, plugin.getConfig().getDouble("buy-multiplier", 3.0));
         Set<Material> excluded = new HashSet<>();
         for (String s : plugin.getConfig().getStringList("excluded-materials")) {
             Material m = Material.matchMaterial(s);
@@ -61,7 +62,8 @@ public final class PriceBook {
             for (String key : sec.getKeys(false)) {
                 Material m = Material.matchMaterial(key);
                 if (m == null) continue;
-                double price = sec.getDouble(key, 0.0);
+                // prices.yml の値は「買取価格」なので、倍率をかけて「販売価格」にする
+                double price = Math.round(sec.getDouble(key, 0.0) * multiplier * 100.0) / 100.0;
                 if (price <= 0) continue;
                 if (!isSellable(m, minStack) || excluded.contains(m)) continue;
                 if (!seen.add(m)) continue; // 重複は最初のジャンルを優先
@@ -75,7 +77,7 @@ public final class PriceBook {
                 total += list.size();
             }
         }
-        plugin.getLogger().info("売却対象: " + genres.size() + "ジャンル / " + total + "アイテム (最小スタック数 " + minStack + ")");
+        plugin.getLogger().info("販売対象: " + genres.size() + "ジャンル / " + total + "アイテム (最小スタック数 " + minStack + ")");
     }
 
     private static boolean isSellable(Material m, int minStack) {
